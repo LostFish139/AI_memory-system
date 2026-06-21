@@ -1,0 +1,249 @@
+# AI 记忆系统配置文件
+
+# 系统配置
+system:
+  name: "AI Memory System"
+  version: "1.0.0"
+  debug: false
+  log_level: "INFO"
+  data_dir: "./data"
+  backup_dir: "./backups"
+
+# 摄取配置
+ingestion:
+  parser:
+    # 支持: text, html, pdf, conversation, markdown
+    default_type: "text"
+    auto_detect: true
+
+  chunker:
+    # 支持: semantic, fixed, paragraph
+    type: "semantic"
+    semantic:
+      max_chunk_size: 300
+      min_chunk_size: 50
+      overlap_size: 20
+    fixed:
+      chunk_size: 200
+      overlap_size: 20
+    paragraph:
+      max_paragraph_length: 300
+
+  embedder:
+    # 支持: sentence-transformers, openai
+    provider: "sentence-transformers"
+    # 多语言模型，支持中文语义搜索（英文模型对中文区分度极差）
+    model: "./models/paraphrase-multilingual-MiniLM-L12-v2"
+    dimension: 384
+    batch_size: 32
+    normalize: true
+
+    # OpenAI 配置（如果使用）
+    openai:
+      api_key: "${OPENAI_API_KEY}"
+      model: "text-embedding-3-small"
+      dimension: 1536
+
+# 存储配置
+storage:
+  # 文档存储
+  document_store:
+    type: "jsonl"
+    path: "./data/documents.jsonl"
+    encoding: "utf-8"
+
+  # 元数据存储
+  metadata_store:
+    type: "sqlite"
+    path: "./data/metadata.db"
+    backup_interval_hours: 24
+
+  # 向量存储
+  vector_store:
+    type: "chroma"
+    path: "./data/vectors"
+    collection_name: "memory_vectors"
+    persist: true
+
+  # 备份配置
+  backup:
+    enabled: true
+    interval_days: 7
+    keep_last_n: 4
+    compress: true
+
+# 检索配置
+retrieval:
+  # 召回配置
+  recall:
+    vector_top_k: 50
+    keyword_top_k: 30
+    temporal_top_k: 20
+    hybrid_weights: [0.5, 0.3, 0.2]  # 向量, 关键词, 时间
+
+  # 精排配置
+  reranking:
+    enabled: true
+    model: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    top_k_before: 30
+    top_k_after: 10
+
+  # 查询理解
+  query_understanding:
+    expand_synonyms: true
+    extract_intent: true
+    detect_time_range: true
+    extract_tags: true
+
+  # 渐进式检索
+  progressive:
+    enabled: true
+    max_iterations: 3
+    confidence_threshold: 0.8
+
+  # 关联检索
+  association:
+    enabled: true
+    max_depth: 2
+    min_strength: 0.3
+
+  # 性能配置
+  performance:
+    timeout_ms: 5000
+    max_concurrent_queries: 10
+    cache_enabled: true
+    cache_ttl_seconds: 3600
+    cache_max_size: 1000
+
+# 关联发现配置
+association_discovery:
+  # 共现分析
+  cooccurrence:
+    enabled: true
+    time_window_days: 7
+    min_cooccurrence: 2
+
+  # 语义聚类
+  clustering:
+    enabled: true
+    min_cluster_size: 3
+    similarity_threshold: 0.6
+
+  # 知识图谱
+  knowledge_graph:
+    enabled: true
+    entity_types: ["person", "organization", "concept", "method", "tool"]
+    relation_types: ["uses", "related_to", "derived_from", "applied_in"]
+
+  # 关联更新
+  update:
+    batch_size: 100
+    interval_hours: 24
+
+# 评估配置
+evaluation:
+  # 基准测试
+  benchmark:
+    enabled: true
+    dataset_size: 100
+    run_on_startup: false
+    schedule: "weekly"
+
+  # 对抗测试
+  adversarial:
+    enabled: true
+    test_cases: 20
+
+  # 监控告警
+  monitoring:
+    enabled: true
+    check_interval_minutes: 60
+    alert_thresholds:
+      recall@5: 0.8
+      precision@5: 0.6
+      hallucination_rate: 0.05
+      response_time_ms: 500
+      error_rate: 0.01
+
+# 工作流集成配置
+workflow:
+  # CLI 配置
+  cli:
+    enabled: true
+    history_file: "./data/cli_history"
+    max_history: 1000
+
+  # Web UI 配置
+  web:
+    enabled: true
+    host: "0.0.0.0"
+    port: 8080
+    debug: false
+
+  # API 配置
+  api:
+    enabled: false
+    host: "localhost"
+    port: 8000
+    cors_origins: ["http://localhost:3000"]
+
+  # 编辑器集成
+  editor:
+    vscode:
+      enabled: false
+      extension_path: "./extensions/vscode"
+    obsidian:
+      enabled: false
+      plugin_path: "./plugins/obsidian"
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "./logs/memory_system.log"
+  max_size_mb: 100
+  backup_count: 5
+
+# 用户配置
+user:
+  preferences:
+    default_top_k: 10
+    include_associations: true
+    show_scores: false
+    format_output: true
+
+  privacy:
+    local_first: true
+    encrypt_data: false
+    anonymize_queries: false
+
+# 高级配置
+advanced:
+  # 性能调优
+  performance:
+    num_workers: 4
+    memory_limit_mb: 1024
+    gc_threshold: 0.8
+
+  # 开发配置
+  development:
+    profiling: false
+    benchmark_mode: false
+    test_mode: false
+
+# LLM 配置
+llm:
+  enabled: false  # 默认为关闭，用户开启后使用
+  provider: "deepseek"
+  api_key: "${DEEPSEEK_API_KEY}"  # 从环境变量读取，也可在 config.local.yaml 中直接填写
+  base_url: "https://api.deepseek.com"
+  model: "deepseek-chat"
+  temperature: 0.7
+  max_tokens: 2048
+  top_p: 0.9
+
+# 代码库上下文配置
+codebase:
+  root_path: "./src"
+  max_depth: 5
+  max_context_tokens: 3000
